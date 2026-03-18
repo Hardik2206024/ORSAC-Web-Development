@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ORSAC Dashboard</title>
+
+<link rel="stylesheet" href="Style.css">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar">
+    <div class="brand">
+        <img src="orsac_logo.png" alt="ORSAC">
+        <span>ORSAC</span>
+    </div>
+
+    <ul class="menu">
+        <li class="active">Dashboard &gt;</li>
+        <li onclick="goTo('MapView.html')">Map View &gt;</li>
+        <li onclick="goTo('user_management.html')">User Management &gt;</li>
+        <li class="logout" onclick="logout()">Logout ⏻</li>
+    </ul>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<main class="main">
+
+<!-- ================= TOP BAR ================= -->
+<div class="top-bar">
+    <h2>DASHBOARD</h2>
+
+    <!-- Notification Bell -->
+    <div class="notification" id="notificationBell">
+        <img src="notification.png" alt="Notifications">
+    </div>
+</div>
+
+<!-- ================= NOTIFICATION OVERLAY ================= -->
+<div id="notificationOverlay" class="notification-overlay">
+    <div class="notification-card">
+
+        <div class="notif-item active">
+            <img src="user1.jpg">
+            <div>
+                <strong>Emergency Issues Arised</strong>
+                <p>Junior Analyst</p>
+                <span>Turning data into actionable insights</span>
+            </div>
+        </div>
+
+        <div class="notif-item">
+            <img src="user2.jpg">
+            <div>
+                <strong>Urgent Help Needed</strong>
+                <p>AI Engineer</p>
+                <span>Models & automation support</span>
+            </div>
+        </div>
+
+        <div class="notif-item">
+            <img src="user3.jpg">
+            <div>
+                <strong>Unavailable Tomorrow</strong>
+                <p>Senior Analyst</p>
+                <span>Forecasting & reporting</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ================= KPI STATS ================= -->
+<div class="stats">
+    <div class="stat legend-purple">21,430<span>Wildlife Count</span></div>
+    <div class="stat legend-blue">53,890 ha<span>Plantation Achieved</span></div>
+    <div class="stat legend-red">142<span>Active Fire Alerts</span></div>
+    <div class="stat legend-green">51,720 sq km<span>Total Forest Area</span></div>
+</div>
+
+<!-- ================= ROW 1 ================= -->
+<div class="grid-row row-compact">
+
+    <!-- Forest Density -->
+    <div class="card chart-card">
+        <h4>Odisha Forest Density Classes</h4>
+        <canvas id="forestChart"></canvas>
+    </div>
+
+    <!-- Calendar -->
+    <div class="card calendar-card">
+        <h4>Calendar</h4>
+
+        <div class="calendar-top">
+            <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+            <select id="monthSelect"></select>
+            <select id="yearSelect"></select>
+            <button class="nav-btn" onclick="changeMonth(1)">›</button>
+        </div>
+
+        <div class="calendar-weekdays">
+            <span>Su</span><span>Mo</span><span>Tu</span>
+            <span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+
+        <div id="calendarDates" class="calendar-grid"></div>
+    </div>
+
+</div>
+
+<!-- ================= ROW 2 ================= -->
+<div class="grid-row">
+    <div class="card">
+        <h4>Odisha Plantation: Achieved vs Target (km²)</h4>
+        <canvas id="plantationChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h4>Budget Utilization</h4>
+        <canvas id="budgetChart"></canvas>
+    </div>
+</div>
+
+<!-- ================= KPI RECTANGLES ================= -->
+<div class="kpi-row">
+    <div class="kpi-card">
+        <img src="clock.jpg" alt="Processing Time" class="kpi-icon">
+        <strong>18 days</strong>
+        <span>Average Processing Time</span>
+    </div>
+
+    <div class="kpi-card">
+        <img src="upload.jpg" alt="Sites Uploaded" class="kpi-icon">
+        <strong>126</strong>
+        <span>Sites Uploaded</span>
+    </div>
+
+    <div class="kpi-card">
+        <img src="approval.jpg" alt="Approval Granted" class="kpi-icon">
+        <strong>94</strong>
+        <span>Approval Granted</span>
+    </div>
+</div>
+
+
+<!-- ================= USERS BY COUNTRY ================= -->
+<div class="card">
+    <h4>Users by Country</h4>
+    <table id="usersTable" class="users-country"></table>
+</div>
+
+<!-- ================= USER ANALYTICS ================= -->
+<div class="card analytics">
+    <h4>User Analytics</h4>
+    <canvas id="analyticsChart"></canvas>
+</div>
+
+</main>
+</div>
+
+<!-- ================= JAVASCRIPT ================= -->
+<script>
+/* ---------- NAV ---------- */
+function goTo(p){ window.location.href=p; }
+function logout(){ window.location.href="login.html"; }
+
+/* ---------- NOTIFICATION ---------- */
+const bell = document.getElementById("notificationBell");
+const overlay = document.getElementById("notificationOverlay");
+
+bell.addEventListener("click", function(e){
+    e.stopPropagation();
+    overlay.style.display =
+        overlay.style.display === "block" ? "none" : "block";
+});
+
+overlay.addEventListener("click", e => e.stopPropagation());
+
+document.addEventListener("click", function(){
+    overlay.style.display = "none";
+});
+
+/* ---------- FOREST DENSITY ---------- */
+new Chart(document.getElementById("forestChart"),{
+    type:"doughnut",
+    data:{
+        labels:["Very Dense","Moderately Dense","Open","Scrub"],
+        datasets:[{
+            data:[23,46,20,11],
+            backgroundColor:["#2E86DE","#5E60CE","#2ECC71","#E67E22"]
+        }]
+    },
+    options:{
+        cutout:"60%",
+        maintainAspectRatio:false,
+        plugins:{
+            legend:{
+                position:"top",
+                labels:{ boxWidth:14, font:{size:12} }
+            }
+        }
+    }
+});
+
+/* ---------- PLANTATION ---------- */
+new Chart(plantationChart,{
+    type:"bar",
+    data:{
+        labels:["Compensatory","Social","Roadside","Urban","ANR","Total"],
+        datasets:[
+            {label:"Achieved",data:[320,180,110,60,210,820],backgroundColor:"#1C5B3B"},
+            {label:"Target",data:[360,220,150,90,260,960],backgroundColor:"#143F75"}
+        ]
+    }
+});
+
+/* ---------- BUDGET ---------- */
+new Chart(budgetChart,{
+    type:"doughnut",
+    data:{
+        labels:["Remaining","Utilized"],
+        datasets:[{data:[118,382],backgroundColor:["#0B2C5F","#8B2A2A"]}]
+    },
+    options:{cutout:"60%"}
+});
+
+/* ---------- USERS TABLE ---------- */
+const users=[
+["India","84,694","+2.9%","9,536","19,536"],
+["Nepal","30,612","-4.3%","7,700","2,900"],
+["Australia","22,112","+0.05%","2,778","21,778"],
+["USA","9,928","+11.3%","2,272","29,272"]
+];
+
+let t=`<thead><tr>
+<th>Country</th><th>Total</th><th>Vs Week</th><th>New</th><th>Sessions</th>
+</tr></thead><tbody>`;
+
+users.forEach(r=>{
+    t+=`<tr>${r.map(d=>`<td>${d}</td>`).join("")}</tr>`;
+});
+t+="</tbody>";
+usersTable.innerHTML=t;
+
+/* ---------- ANALYTICS ---------- */
+new Chart(analyticsChart,{
+    type:"line",
+    data:{
+        labels:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+        datasets:[
+            {label:"Actual",data:[48,60,35,58,42,50,66],borderColor:"#4F7CF7"},
+            {label:"Projected",data:[60,72,55,68,50,62,78],
+             borderColor:"#7BDCB5",borderDash:[6,6]}
+        ]
+    }
+});
+
+/* ---------- CALENDAR ---------- */
+const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+months.forEach((m,i)=>monthSelect.innerHTML+=`<option value="${i}">${m}</option>`);
+for(let y=2020;y<=2035;y++)yearSelect.innerHTML+=`<option>${y}</option>`;
+
+let today=new Date();
+monthSelect.value=today.getMonth();
+yearSelect.value=today.getFullYear();
+
+function renderCalendar(){
+    calendarDates.innerHTML="";
+    let m=+monthSelect.value,y=+yearSelect.value;
+    let first=new Date(y,m,1).getDay();
+    let last=new Date(y,m+1,0).getDate();
+
+    for(let i=0;i<first;i++)calendarDates.innerHTML+=`<span class="muted"></span>`;
+
+    for(let d=1;d<=last;d++){
+        let s=document.createElement("span");
+        s.textContent=d;
+        if(d===today.getDate()&&m===today.getMonth()&&y===today.getFullYear())
+            s.classList.add("today");
+        s.onclick=()=>{
+            document.querySelectorAll(".calendar-grid span")
+            .forEach(x=>x.classList.remove("selected"));
+            s.classList.add("selected");
+        }
+        calendarDates.appendChild(s);
+    }
+}
+function changeMonth(n){
+    monthSelect.value=(+monthSelect.value+n+12)%12;
+    renderCalendar();
+}
+renderCalendar();
+</script>
+
+</body>
+</html>

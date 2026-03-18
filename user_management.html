@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>User Management</title>
+    <link rel="stylesheet" href="Style.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="orsac_logo.png">
+                <span>ORSAC</span>
+            </div>
+
+            <ul class="menu">
+                <li onclick="goTo('Dashboard.html')">Dashboard ></li>
+                <li onclick="goTo('MapView.html')">Map View ></li>
+                <li class="active">User Management ></li>
+                <li onclick="logout()">Logout ⏻</li>
+            </ul>
+        </aside>
+
+
+        <main class="main">
+
+            <div class="header">USER MANAGEMENT</div>
+
+            <!-- FORM -->
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input type="text" id="first_name">
+                </div>
+
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input type="text" id="last_name">
+                </div>
+
+                <div class="form-group">
+                    <label>Phone No.</label>
+                    <input type="text" id="phone_no">
+                </div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email">
+                </div>
+
+                <div class="form-group">
+                    <label>Role</label>
+                    <input type="text" id="role">
+                </div>
+
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="status">
+                        <option>Active</option>
+                        <option>Inactive</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button class="add-btn" onclick="addUser()">+ ADD</button>
+
+
+            <!-- TABLE -->
+            <div class="table-card">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>First Name</th>
+                            <th>Last Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="userTableBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+
+        const API = "http://127.0.0.1:8000/api/customers/";
+
+        // ================= LOAD USERS =================
+        async function loadUsers() {
+
+            try {
+
+                const response = await fetch(API);
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch users");
+                }
+
+                const users = await response.json();
+
+                const table = document.getElementById("userTableBody");
+
+                table.innerHTML = "";
+
+                users.forEach(user => {
+
+                    const statusClass = user.status.toLowerCase() === "active" ? "active" : "inactive";
+
+                    const row = `
+<tr>
+
+<td>${user.first_name}</td>
+<td>${user.last_name}</td>
+<td>${user.phone_no}</td>
+<td>${user.email}</td>
+<td>${user.role}</td>
+
+<td>
+<span class="status ${statusClass}">
+${user.status}
+</span>
+</td>
+
+<td>
+<button onclick="deleteUser(${user.id})">Delete</button>
+</td>
+
+</tr>
+`;
+
+                    table.innerHTML += row;
+
+                });
+
+            } catch (error) {
+
+                console.error("Error loading users:", error);
+
+            }
+
+        }
+
+
+
+        // ================= ADD USER =================
+        async function addUser() {
+
+            const user = {
+
+                first_name: document.getElementById("first_name").value.trim(),
+                last_name: document.getElementById("last_name").value.trim(),
+                phone_no: document.getElementById("phone_no").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                role: document.getElementById("role").value.trim(),
+                status: document.getElementById("status").value,
+                // user_id:sessionStorage.getItem("user_id")
+
+            };
+
+
+            // basic validation
+            if (!user.first_name || !user.last_name) {
+                alert("First Name and Last Name are required");
+                return;
+            }
+
+            try {
+
+                const response = await fetch(API, {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(user)
+
+                });
+
+
+                if (response.ok) {
+
+                    alert("User added successfully");
+
+                    clearForm();
+
+                    loadUsers();
+
+                } else {
+
+                    const errorData = await response.json();
+
+                    console.error("Add user error:", errorData);
+
+                    alert("Failed to add user");
+
+                }
+
+            } catch (error) {
+
+                console.error("Server error:", error);
+
+                alert("Server connection error");
+
+            }
+
+        }
+
+
+
+        // ================= DELETE USER =================
+        async function deleteUser(id) {
+
+            if (!confirm("Delete this user?")) return;
+
+            try {
+
+                const response = await fetch(API + id + "/", {
+
+                    method: "DELETE"
+
+                });
+
+                if (response.ok) {
+
+                    loadUsers();
+
+                } else {
+
+                    alert("Failed to delete user");
+
+                }
+
+            } catch (error) {
+
+                console.error("Delete error:", error);
+
+            }
+
+        }
+
+
+
+        // ================= CLEAR FORM =================
+        function clearForm() {
+
+            document.getElementById("first_name").value = "";
+            document.getElementById("last_name").value = "";
+            document.getElementById("phone_no").value = "";
+            document.getElementById("email").value = "";
+            document.getElementById("role").value = "";
+            document.getElementById("status").value = "Active";
+
+        }
+
+
+
+        // ================= NAVIGATION =================
+        function goTo(page) {
+
+            window.location.href = page;
+
+        }
+
+        function logout() {
+
+            sessionStorage.clear();
+
+            window.location.href = "login.html";
+
+        }
+
+
+        if(sessionStorage.getItem("user_id")==null){
+
+            window.location.href = "login.html";
+            
+        }
+        // ================= AUTO LOAD USERS =================
+        document.addEventListener("DOMContentLoaded", loadUsers);
+    </script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Map View</title>
+
+<link rel="stylesheet" href="Style.css">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+
+.map-wrapper{
+position:relative;
+height:100vh;
+}
+
+#map{
+height:100%;
+width:100%;
+}
+
+/* LEFT TOOLBAR */
+
+.map-tools{
+position:absolute;
+top:50%;
+left:20px;
+transform:translateY(-50%);
+display:flex;
+flex-direction:column;
+gap:10px;
+z-index:1000;
+background:#2b241d;
+padding:10px;
+border-radius:15px;
+}
+
+.map-tools img{
+width:40px;
+background:white;
+padding:6px;
+border-radius:6px;
+cursor:pointer;
+}
+
+/* MAP SWITCH */
+
+.map-switch{
+position:absolute;
+bottom:20px;
+right:20px;
+display:flex;
+gap:10px;
+z-index:1000;
+}
+
+.map-switch img{
+width:60px;
+cursor:pointer;
+border-radius:6px;
+border:2px solid white;
+}
+
+/* OVERLAY PANELS */
+
+.overlay{
+display:none;
+position:absolute;
+top:50%;
+left:calc(50% + 110px);
+transform:translate(-50%, -50%);
+z-index:2000;
+
+/* remove background area */
+background:transparent;
+width:auto;
+height:auto;
+}
+
+.overlay-card{
+background: rgba(255,255,255,0.95);
+backdrop-filter: blur(6px);
+
+padding:28px;
+width:280px;
+max-height:420px;
+
+border-radius:14px;
+
+box-shadow:
+0 12px 30px rgba(0,0,0,0.25),
+0 2px 6px rgba(0,0,0,0.15);
+
+overflow-y:auto;
+
+font-family: "Segoe UI", sans-serif;
+}
+
+.overlay-card h3{
+margin-top:0;
+margin-bottom:20px;
+
+font-size:20px;
+font-weight:600;
+
+letter-spacing:1px;
+
+color:#2b2b2b;
+
+border-bottom:2px solid #e3e3e3;
+padding-bottom:10px;
+}
+/* LEGEND LIST */
+
+.legend-list li{
+display:flex;
+align-items:center;
+
+gap:14px;
+
+margin:12px 0;
+
+font-size:16px;
+color:#333;
+}
+
+.legend-list span{
+width:22px;
+height:22px;
+
+border-radius:4px;
+
+box-shadow:0 1px 3px rgba(0,0,0,0.3);
+}
+
+.legend-list span{
+width:20px;
+height:20px;
+display:inline-block;
+border-radius:3px;
+}
+
+
+
+/* COLOR BOXES */
+
+.c{display:inline-block}
+
+.red{background:red;}
+.purple{background:#a020f0;}
+.blue{background:#1f4ed8;}
+.green{background:#00ff00;}
+.gray{background:#cfcfcf;}
+.pink{background:#ff00cc;}
+.black{background:#2b0000;}
+.cyan{background:#30c9c9;}
+.magenta{background:#ff2b7a;}
+.olive{background:#7fb069;}
+.dark{background:#5a2a82;}
+
+
+
+.layer-list{
+list-style:none;
+padding:0;
+margin-top:20px;
+}
+
+.layer-list li{
+
+padding:10px 12px;
+
+border-radius:6px;
+
+margin:6px 0;
+
+font-size:16px;
+
+cursor:pointer;
+
+transition: all 0.2s ease;
+
+}
+
+.layer-list li:hover{
+
+background:#f2f6ff;
+
+color:#2a5bd7;
+
+transform:translateX(3px);
+
+}
+
+.layer-list li.active{
+background:#4c74c9;
+color:white;
+}
+
+.layer-toggle{
+margin-bottom:20px;
+font-size:16px;
+color:#333;
+}
+
+.layer-toggle input{
+margin-right:8px;
+transform:scale(1.2);
+cursor:pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+
+<div class="brand">
+<img src="orsac_logo.png">
+<span>ORSAC</span>
+</div>
+
+<ul class="menu">
+<li onclick="goTo('dashboard.html')">Dashboard ></li>
+<li class="active">Map View ></li>
+<li onclick="goTo('user_management.html')">User Management ></li>
+<li onclick="logout()">Logout ⏻</li>
+</ul>
+
+</aside>
+
+<!-- MAP -->
+
+<main class="map-wrapper">
+
+<div id="map"></div>
+
+<!-- LEFT TOOLBAR -->
+
+<div class="map-tools">
+
+<img src="legendpic.webp" title="Legend" onclick="openLegend()">
+<img src="layerl.webp" title="Layers" onclick="openLayer()">
+<img src="placemark.jpg" title="Navigation">
+<img src="goal.webp" title="Goal">
+
+</div>
+
+<!-- MAP SWITCH -->
+
+<div class="map-switch">
+
+<img src="noimage.jpg" onclick="setNoMap()">
+<img src="Mapicon.jpg" onclick="setNormal()">
+<img src="satellite-icon.webp" onclick="setSatellite()">
+
+</div>
+
+</main>
+
+</div>
+
+<!-- LEGEND -->
+
+<div id="legendOverlay" class="overlay">
+
+<div class="overlay-card small">
+
+<h3>LEGEND</h3>
+
+<ul class="legend-list" id="lulcLegend">
+
+<li><span style="background:#ff0000"></span> Built-up Area</li>
+<li><span style="background:#ffff00"></span> Agriculture</li>
+<li><span style="background:#228B22"></span> Forest</li>
+<li><span style="background:#00ffff"></span> Water Body</li>
+<li><span style="background:#c2b280"></span> Barren Land</li>
+<li><span style="background:#ff69b4"></span> Plantation</li>
+<li><span style="background:#8B4513"></span> Scrub Land</li>
+
+</ul>
+
+</div>
+
+</div>
+
+<!-- LAYER -->
+
+<div id="layerOverlay" class="overlay">
+
+<div class="overlay-card small">
+
+<h3>LAYER</h3>
+
+<h4>LAND DISTRIBUTION</h4>
+
+<div class="layer-toggle">
+<label>
+<input type="checkbox" id="lulcToggle" onchange="toggleLandDistribution()">
+Land Use / Land Cover
+</label>
+</div>
+
+<h4>LOCATIONS</h4>
+
+
+<ul class="layer-list">
+<li onclick="zoomToCity('bhubaneswar')">Bhubaneswar</li>
+<li onclick="zoomToCity('cuttack')">Cuttack</li>
+<li onclick="zoomToCity('rourkela')">Rourkela</li>
+<li onclick="zoomToCity('berhampur')">Berhampur</li>
+<li onclick="zoomToCity('baleshwar')">Baleshwar</li>
+<li onclick="zoomToCity('baripada')">Baripada</li>
+<li onclick="zoomToCity('sambalpur')">Sambalpur</li>
+</ul>
+
+<h4>BOUNDARIES</h4>
+
+<label>
+<input type="checkbox" onchange="toggleDistrictBoundary()">
+District Boundary
+</label>
+
+</div>
+
+</div>
+
+<script>
+
+//////////////////////////////////////////////////
+// PAGE NAVIGATION
+//////////////////////////////////////////////////
+
+function goTo(p){
+window.location.href = p;
+}
+
+function logout(){
+window.location.href = "login.html";
+}
+
+//////////////////////////////////////////////////
+// TOOLBAR PANELS
+//////////////////////////////////////////////////
+
+function openLegend(){
+
+const legend = document.getElementById("legendOverlay");
+const layer = document.getElementById("layerOverlay");
+
+legend.style.display = legend.style.display === "block" ? "none" : "block";
+layer.style.display = "none";
+
+}
+
+function openLayer(){
+
+const legend = document.getElementById("legendOverlay");
+const layer = document.getElementById("layerOverlay");
+
+layer.style.display = layer.style.display === "block" ? "none" : "block";
+legend.style.display = "none";
+
+}
+
+//////////////////////////////////////////////////
+// MAP INITIALIZATION
+//////////////////////////////////////////////////
+
+var map = L.map('map',{
+zoomControl:true,
+minZoom:3,
+maxZoom:18
+}).setView([20.2961,85.8245],7);
+
+//////////////////////////////////////////////////
+// BASE MAPS
+//////////////////////////////////////////////////
+
+var normalLayer = L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{ attribution:'© OpenStreetMap' }
+).addTo(map);
+
+var satelliteLayer = L.tileLayer(
+'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+{ attribution:'Tiles © Esri' }
+);
+
+//////////////////////////////////////////////////
+// WMS OVERLAY LAYERS
+//////////////////////////////////////////////////
+
+var soilLayer = L.tileLayer.wms(
+"http://localhost:8080/geoserver/orsac/wms",
+{
+layers:'orsac:soil_layer',
+format:'image/png',
+transparent:true
+}
+);
+
+var bhuvanLULC = L.tileLayer.wms(
+"https://bhuvan-vec2.nrsc.gov.in/bhuvan/wms",
+{
+layers:"lulc:OR_LULC50K_0506",
+format:"image/png",
+transparent:true,
+version:"1.1.1",
+attribution:"Bhuvan NRSC"
+}
+);
+
+var districtBoundary = L.tileLayer.wms(
+"http://localhost:8080/geoserver/odisha/wms",
+{
+layers:"odisha:orissa_administrative",
+format:"image/png",
+transparent:true,
+version:"1.1.1",
+attribution:"Admin Bnd"
+}
+);
+
+//////////////////////////////////////////////////
+// DISTRICT BOUNDARY (BHUWAN)
+//////////////////////////////////////////////////
+
+// var districtBoundary = L.tileLayer.wms(
+// "https://bhuvan-vec2.nrsc.gov.in/bhuvan/wms",
+// {
+// layers: "admin:INDIA_DISTRICT",
+// styles: "district_boundary",   // ⭐ THIS is the key
+// format: "image/png",
+// transparent: true,
+// version: "1.1.1",
+// attribution: "Bhuvan NRSC"
+// }
+// );
+
+//////////////////////////////////////////////////
+// LAYER TOGGLES
+//////////////////////////////////////////////////
+
+function toggleSoilLayer(){
+
+if(map.hasLayer(soilLayer)){
+map.removeLayer(soilLayer);
+}else{
+map.addLayer(soilLayer);
+}
+
+}
+
+function toggleBhuvanLayer(){
+
+if(map.hasLayer(bhuvanLULC)){
+map.removeLayer(bhuvanLULC);
+}else{
+map.addLayer(bhuvanLULC);
+map.fitBounds([
+[17.794,81.34],
+[22.568,87.486]
+]);
+}
+
+}
+
+function toggleDistrictBoundary(){
+
+if(map.hasLayer(districtBoundary)){
+map.removeLayer(districtBoundary);
+}else{
+map.addLayer(districtBoundary);
+}
+
+}
+
+//////////////////////////////////////////////////
+// CITY ZOOM
+//////////////////////////////////////////////////
+
+function zoomToCity(city){
+
+const locations = {
+
+bhubaneswar:[20.2961,85.8245],
+cuttack:[20.4625,85.8830],
+rourkela:[22.2604,84.8536],
+berhampur:[19.3149,84.7941],
+baleshwar:[21.4931,86.9335],
+baripada:[21.9399,86.7280],
+sambalpur:[21.4704,83.9750]
+
+};
+
+map.setView(locations[city],10);
+
+}
+
+//////////////////////////////////////////////////
+// MAP SWITCH
+//////////////////////////////////////////////////
+
+function setNormal(){
+
+map.removeLayer(satelliteLayer);
+map.addLayer(normalLayer);
+
+}
+
+function setSatellite(){
+
+map.removeLayer(normalLayer);
+map.addLayer(satelliteLayer);
+
+}
+
+function setNoMap(){
+
+map.removeLayer(normalLayer);
+map.removeLayer(satelliteLayer);
+
+}
+
+//////////////////////////////////////////////////
+// LULC TOGGLE
+//////////////////////////////////////////////////
+
+function toggleLandDistribution(){
+
+var checkbox = document.getElementById("lulcToggle");
+var legend = document.getElementById("legendOverlay");
+
+if(checkbox.checked){
+
+map.addLayer(bhuvanLULC);
+legend.style.display = "block";
+
+map.fitBounds([
+[17.794,81.34],
+[22.568,87.486]
+]);
+
+}else{
+
+map.removeLayer(bhuvanLULC);
+legend.style.display = "none";
+
+}
+
+}
+
+map.setZoom(6);
+
+</script>
+
+</body>
+</html>
